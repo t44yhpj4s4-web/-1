@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Лаунчер — Питер Пэн</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: #09090c; color: #f4f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100dvh; overflow: hidden; display: flex; justify-content: center;
+    }
+    #app {
+      position: relative; width: 100%; max-width: 480px; height: 100dvh;
+      background: #111116; overflow: hidden; display: flex; flex-direction: column;
+    }
+    #topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; background: rgba(14,14,20,.95);
+      border-bottom: 1px solid rgba(255,255,255,.08); z-index: 20;
+    }
+    .currencies, .top-actions, .hud-group { display: flex; gap: 6px; align-items: center; }
+    .pill {
+      background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+      border-radius: 999px; padding: 4px 10px; font-size: 13px;
+    }
+    .pill small { color: #b7b3c4; font-size: 11px; }
+    .icon-btn, .hud-btn {
+      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+      color: #fff; border-radius: 10px; padding: 6px 9px; font-size: 12px; cursor: pointer;
+    }
+    .screen { display: none; position: relative; flex: 1; overflow-y: auto; }
+    .screen.active { display: block; }
+    .hero-banner {
+      margin: 14px; padding: 20px; border-radius: 18px;
+      background: radial-gradient(circle at top right, rgba(64,145,120,.36), rgba(22,21,30,.96));
+      border: 1px solid rgba(255,255,255,.12);
+    }
+    .eyebrow { font-size: 11px; letter-spacing: 1.2px; color: #b7e3d4; margin-bottom: 6px; }
+    .hero-banner h1 { font-size: 27px; margin-bottom: 6px; }
+    .hero-banner p { font-size: 14px; color: rgba(255,255,255,.78); line-height: 1.4; }
+    .hero-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .primary-btn, .ghost-btn, .danger-btn {
+      border-radius: 12px; padding: 11px 14px; font-size: 14px; font-weight: 600; cursor: pointer; border: none;
+    }
+    .primary-btn { background: #2d8a6e; color: #fff; flex: 1 1 100%; }
+    .ghost-btn { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; flex: 1 1 45%; }
+    .danger-btn { background: rgba(185,56,72,.2); border: 1px solid rgba(185,56,72,.5); color: #ff9aa6; margin-top: 10px; }
+    .full { width: 100%; }
+    .section { padding: 0 14px 24px; }
+    .section h2 { font-size: 16px; margin-bottom: 10px; color: #e6e3ec; }
+    .cards { display: flex; flex-direction: column; gap: 12px; }
+    .story-card {
+      background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12);
+      border-radius: 16px; padding: 14px;
+    }
+    .story-tag { font-size: 11px; color: #b7e3d4; margin-bottom: 4px; }
+    .story-card h3 { font-size: 18px; margin-bottom: 4px; }
+    .story-card p { font-size: 13px; color: rgba(255,255,255,.72); margin-bottom: 10px; }
+    .chapter-btn {
+      width: 100%; text-align: left; background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.18); color: #fff; padding: 10px 12px;
+      border-radius: 10px; font-size: 13px; cursor: pointer; margin-top: 6px;
+    }
+    #game-screen { overflow: hidden; }
+    #bg {
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at top, #1f3332 0%, #0d0d10 75%);
+      background-size: cover; background-position: center; transition: filter .3s ease;
+    }
+    #bg.glitch { filter: contrast(1.45) hue-rotate(-25deg); animation: bgGlitch .28s steps(2, end) 2; }
+    @keyframes bgGlitch {
+      0% { transform: translate(0,0); } 50% { transform: translate(-4px,2px); } 100% { transform: translate(4px,-2px); }
+    }
+    #game-hud {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; z-index: 12;
+    }
+    .hud-stats {
+      display: flex; gap: 8px; font-size: 12px; background: rgba(10,10,14,.78);
+      padding: 5px 9px; border-radius: 10px;
+    }
+    #character {
+      position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; height: 90%; pointer-events: none; z-index: 2;
+      animation: charBreath 3.6s ease-in-out infinite;
+    }
+    @keyframes charBreath {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-6px); }
+    }
+    #character img {
+      position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+      height: 100%; width: auto; max-width: 100%; object-fit: contain;
+    }
+    #choices {
+      position: absolute; left: 14px; right: 14px; bottom: 180px;
+      display: flex; flex-direction: column; gap: 8px; z-index: 10;
+    }
+    .choice-btn {
+      background: rgba(18,18,24,.92); border: 1px solid rgba(255,255,255,.25);
+      color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; cursor: pointer;
+    }
+    #dialog-box {
+      position: absolute; left: 12px; right: 12px; bottom: 14px; min-height: 146px;
+      background: rgba(10,10,14,.88); border: 1px solid rgba(255,255,255,.14);
+      border-radius: 16px; padding: 14px; display: flex; flex-direction: column;
+      justify-content: space-between; z-index: 9; cursor: pointer;
+    }
+    #speaker { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: #b7e3d4; }
+    #text { font-size: 15px; line-height: 1.45; margin-top: 4px; }
+    #next-hint { font-size: 11px; color: rgba(255,255,255,.45); text-align: right; margin-top: 8px; }
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,.74);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal.hidden { display: none; }
+    .modal-card {
+      width: 100%; max-width: 420px; background: #171720;
+      border: 1px solid rgba(255,255,255,.16); border-radius: 18px; padding: 16px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-btn { background: none; border: none; color: #fff; font-size: 18px; cursor: pointer; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tab-btn {
+      background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+      color: #fff; border-radius: 9px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+    }
+    .tab-btn.active { background: #2d8a6e; border-color: #2d8a6e; }
+    .wardrobe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 55dvh; overflow-y: auto; }
+    .wardrobe-card {
+      background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14);
+      border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .wardrobe-card.equipped { border-color: #b7e3d4; }
+    .wardrobe-card button, .shop-item button {
+      background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22);
+      color: #fff; border-radius: 8px; padding: 7px 10px; font-size: 12px; cursor: pointer;
+    }
+    .shop-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .shop-item p, .muted { font-size: 12px; color: rgba(255,255,255,.65); }
+    .ad-box, .wheel-box {
+      background: rgba(255,255,255,.05); border: 1px dashed rgba(255,255,255,.22);
+      border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 12px; font-size: 14px;
+    }
+    .center { text-align: center; margin-bottom: 10px; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; font-size: 14px; }
+    .auth-buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="currencies">
+        <span class="pill">🍵 <b id="tea-val">3</b><small id="tea-timer"></small></span>
+        <span class="pill">✦ <b id="gems-val">10</b></span>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" data-open="account">Аккаунт</button>
+        <button type="button" class="icon-btn" data-open="shop">Магазин</button>
+        <button type="button" class="icon-btn" data-open="settings">⚙</button>
+      </div>
+    </header>
+
+    <main id="menu-screen" class="screen active">
+      <div class="hero-banner">
+        <div class="eyebrow">ПРЕМЬЕРА • ВЕРСИЯ 0.4</div>
+        <h1>Питер Пэн</h1>
+        <p>Первая история запуска: тень, которая не стареет, и остров с чужими правилами. Остальные миры — рядом в каталоге.</p>
+        <div class="hero-buttons">
+          <button type="button" id="btn-continue" class="primary-btn">Продолжить: Питер Пэн</button>
+          <button type="button" class="ghost-btn" data-open="wardrobe">Гардероб</button>
+          <button type="button" class="ghost-btn" data-open="wheel">Колесо фортуны</button>
+          <button type="button" class="ghost-btn" data-open="ads">Реклама (+🍵)</button>
+        </div>
+      </div>
+      <section class="section">
+        <h2>Все истории</h2>
+        <div id="stories-list" class="cards"></div>
+      </section>
+    </main>
+
+    <main id="game-screen" class="screen">
+      <div id="bg"></div>
+      <div id="game-hud">
+        <button type="button" id="btn-back-menu" class="hud-btn">← Меню</button>
+        <div class="hud-stats">
+          <span>Рассудок: <b id="sanity-val">100</b></span>
+          <span>Мораль: <b id="moral-val">0</b></span>
+        </div>
+        <div class="hud-group">
+          <button type="button" class="hud-btn" data-open="wardrobe">Образ</button>
+          <button type="button" id="btn-mute" class="hud-btn">🔊</button>
+          <button type="button" id="btn-reset-save" class="hud-btn">Сброс</button>
+        </div>
+      </div>
+
+      <div id="character">
+        <img id="char-base" alt="" />
+        <img id="char-face" alt="" />
+        <img id="char-hair" alt="" />
+        <img id="char-outfit" alt="" />
+        <img id="char-jewelry" alt="" />
+        <img id="char-accessory" alt="" />
+      </div>
+
+      <div id="choices"></div>
+      <div id="dialog-box">
+        <div id="speaker"></div>
+        <div id="text"></div>
+        <div id="next-hint">Нажми, чтобы продолжить</div>
+      </div>
+    </main>
+
+    <div id="modal-wardrobe" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head"><h3>Гардероб</h3><button type="button" class="close-btn" data-close>✕</button></div>
+        <div id="wardrobe-tabs" class="tabs"></div>
+        <div id="wardrobe-items" class="wardrobe-grid"></div>
+      </div>
+    </div>
+
+    <div id="modal-account" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head"><h3>Аккаунт и облако</h3><button type="button" class="close-btn" data-close>✕</button></div>
+        <p id="auth-status" class="muted"></p>
+        <div class="auth-buttons">
+          <button type="button" id="btn-login-google" class="ghost-btn full">Войти через Google (демо)</button>
+          <button type="button" id="btn-login-apple" class="ghost-btn full">Войти через Apple (демо)</button>
+          <button type="button" id="btn-sync-cloud" class="primary-btn full">Синхронизировать прогресс</button>
+          <button type="button" id="btn-logout" class="danger-btn full">Выйти</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-shop" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head"><h3>Магазин</h3><button type="button" class="close-btn" data-close>✕</button></div>
+        <div id="shop-list"></div>
+      </div>
+    </div>
+
+    <div id="modal-ads" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head"><h3>Награда за просмотр</h3><button type="button" class="close-btn" data-close>✕</button></div>
+        <p class="muted">Демо-ролик для браузерного билда.</p>
+        <div id="ad-status" class="ad-box">Готово: +1 🍵 и +3 ✦</div>
+        <button type="button" id="btn-watch-ad" class="primary-btn full">Смотреть ролик (5 сек)</button>
+      </div>
+    </div>
+
+    <div id="modal-wheel" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head"><h3>Колесо фортуны</h3><button type="button" class="close-btn" data-close>✕</button></div>
+        <div class="wheel-box">🍵 +1 • ✦ +5 • ✦ +15 • 🍵 +2</div>
+        <p id="wheel-result" class="muted center">1 бесплатный прокрут в день (или за 5 ✦).</p>
+        <button type="button" id="btn-spin-wheel" class="primary-btn full">Крутить</button>
+      </div>
+    </div>
+
+    <div id="modal-settings" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head"><h3>Настройки</h3><button type="button" class="close-btn" data-close>✕</button></div>
+        <label class="toggle-row"><span>Звук и музыка</span><input type="checkbox" id="opt-sound" checked /></label>
+        <label class="toggle-row"><span>Быстрый текст</span><input type="checkbox" id="opt-fast-text" /></label>
+        <label class="toggle-row"><span>Подсказка статов</span><input type="checkbox" id="opt-hints" checked /></label>
+        <button type="button" id="btn-wipe-all" class="danger-btn full">Полный сброс</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAVE_KEY = "vn_launcher_v4";
+    const TEA_MAX = 3;
+    const TEA_INTERVAL_MS = 3 * 60 * 60 * 1000;
+    const TRANSPARENT_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+    const WARDROBE_CATALOG = {
+      outfit: [
+        { id: "jacket", label: "Базовый образ", src: "assets/outfit_jacket.png", price: 0 },
+        { id: "bomber", label: "Тёплый бомбер", src: "assets/outfit_bomber.png", price: 5 },
+        { id: "crimson", label: "Алый плащ", src: "assets/outfit_crimson.png", price: 18 }
+      ],
+      hair: [
+        { id: "long", label: "Длинные", src: "assets/hair_long.png", price: 0 },
+        { id: "bob", label: "Каре", src: "assets/hair_bob.png", price: 8 }
+      ],
+      face: [
+        { id: "neutral", label: "Спокойствие", src: "assets/face_neutral.png", price: 0 },
+        { id: "shock", label: "Тревога", src: "assets/face_shock.png", price: 0 },
+        { id: "cold", label: "Холод", src: "assets/face_cold.png", price: 6 }
+      ],
+      jewelry: [
+        { id: "none", label: "Без украшений", src: "", price: 0 },
+        { id: "pearls", label: "Жемчуг и золото", src: "assets/jewelry_pearls.png", price: 10 }
+      ],
+      accessory: [
+        { id: "none", label: "Ничего", src: "", price: 0 },
+        { id: "mask", label: "Респиратор", src: "assets/acc_mask.png", price: 7 }
+      ]
+    };
+    const SLOT_LABELS = { outfit: "Одежда", hair: "Волосы", face: "Лицо", jewelry: "Украшения", accessory: "Аксессуары" };
+
+    const FALLBACK_CATALOG = {
+      stories: [
+        {
+          id: "peter_pan",
+          title: "Питер Пэн",
+          tag: "Первая история • Тёмное фэнтези",
+          description: "Окно на краю крыши, тень с собственным характером и цена вечного детства.",
+          chapters: [
+            { id: "pp_1", title: "Глава 1. Тень у подоконника", file: "peter_ch1.json", teaCost: 1 },
+            { id: "pp_2", title: "Глава 2. Пыль Нетландии", file: "peter_ch2.json", teaCost: 1 }
+          ]
+        },
+        {
+          id: "emir",
+          title: "Эмир",
+          tag: "Постапокалипсис • Петля",
+          description: "Пробуждение в руинах, сбои памяти и цена разрыва цикла.",
+          chapters: [
+            { id: "emir_1", title: "Глава 1. Пепел", file: "chapter1.json", teaCost: 1 }
+          ]
+        },
+        {
+          id: "archive_0",
+          title: "Нулевой архив",
+          tag: "В разработке",
+          description: "Слот зарезервирован под следующие истории каталога.",
+          chapters: []
+        }
+      ]
+    };
+
+    const FALLBACK_CHAPTERS = {
+      "peter_ch1.json": {
+        title: "Питер Пэн — Глава 1",
+        start: "start",
+        scenes: {
+          start: {
+            speaker: "Питер",
+            text: "Ты правда думала, что здесь всё ещё сказка? Тень давно научилась открывать замки сама.",
+            face: "assets/face_neutral.png",
+            next: "choice_1"
+          },
+          choice_1: {
+            speaker: "",
+            text: "Сквозняк гасит лампу. На подоконнике блестит чья-то нить.",
+            glitch: true,
+            choices: [
+              { label: "Поймать тень за край", effect: { sanity: -5, moral: 1 }, face: "assets/face_cold.png", next: "catch_shadow" },
+              { label: "Потребовать объяснений", effect: { sanity: 3, moral: -1 }, face: "assets/face_shock.png", next: "ask_truth" }
+            ]
+          },
+          catch_shadow: { speaker: "Питер", text: "Смело. Только потом не жалуйся, что пальцы пахнут полночью.", next: "start" },
+          ask_truth: { speaker: "Питер", text: "Правда простая: те, кто вырос, сами отдали нам свои имена.", next: "start" }
+        }
+      },
+      "peter_ch2.json": {
+        title: "Питер Пэн — Глава 2",
+        start: "start",
+        scenes: {
+          start: { speaker: "", text: "Вторая глава ещё пишется — загляни позже или вернись в первую.", next: "start" }
+        }
+      },
+      "chapter1.json": {
+        title: "Эмир — Глава 1",
+        start: "start",
+        scenes: {
+          start: { speaker: "Эмир", text: "Воздух пахнет пылью и мокрым пеплом. Петля снова запустилась.", next: "start" }
+        }
+      }
+    };
+
+    const defaultData = {
+      tea: 3, gems: 10, lastTeaTick: Date.now(), lastWheelDay: "",
+      owned: { outfit: ["jacket"], hair: ["long"], face: ["neutral", "shock"], jewelry: ["none"], accessory: ["none"] },
+      equipped: { outfit: "assets/outfit_jacket.png", hair: "assets/hair_long.png", face: "assets/face_neutral.png", jewelry: "", accessory: "" },
+      settings: { sound: true, fastText: false, hints: true },
+      account: { provider: null, userLabel: null, updatedAt: null },
+      story: { storyId: "peter_pan", chapterFile: "peter_ch1.json", sceneId: "start", sanity: 100, moral: 0, bg: "" }
+    };
+
+    let data = loadData();
+    let catalog = FALLBACK_CATALOG;
+    let currentChapter = FALLBACK_CHAPTERS["peter_ch1.json"];
+    let activeWardrobeSlot = "outfit";
+    let typewriterTimer = null, fullSceneText = "", bgmAudio = null, adRunning = false;
+
+    const el = {
+      teaVal: document.getElementById("tea-val"), teaTimer: document.getElementById("tea-timer"),
+      gemsVal: document.getElementById("gems-val"), menuScreen: document.getElementById("menu-screen"),
+      gameScreen: document.getElementById("game-screen"), storiesList: document.getElementById("stories-list"),
+      bg: document.getElementById("bg"), speaker: document.getElementById("speaker"),
+      text: document.getElementById("text"), choices: document.getElementById("choices"),
+      dialogBox: document.getElementById("dialog-box"), nextHint: document.getElementById("next-hint"),
+      layers: {
+        base: document.getElementById("char-base"), face: document.getElementById("char-face"),
+        hair: document.getElementById("char-hair"), outfit: document.getElementById("char-outfit"),
+        jewelry: document.getElementById("char-jewelry"), accessory: document.getElementById("char-accessory")
+      },
+      sanityVal: document.getElementById("sanity-val"), moralVal: document.getElementById("moral-val"),
+      wardrobeTabs: document.getElementById("wardrobe-tabs"), wardrobeItems: document.getElementById("wardrobe-items"),
+      shopList: document.getElementById("shop-list"), authStatus: document.getElementById("auth-status"),
+      adStatus: document.getElementById("ad-status"), wheelResult: document.getElementById("wheel-result"),
+      optSound: document.getElementById("opt-sound"), optFastText: document.getElementById("opt-fast-text"),
+      optHints: document.getElementById("opt-hints"), btnMute: document.getElementById("btn-mute")
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return structuredClone(defaultData);
+        const p = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultData), ...p,
+          owned: { ...defaultData.owned, ...(p.owned || {}) },
+          equipped: { ...defaultData.equipped, ...(p.equipped || {}) },
+          settings: { ...defaultData.settings, ...(p.settings || {}) },
+          account: { ...defaultData.account, ...(p.account || {}) },
+          story: { ...defaultData.story, ...(p.story || {}) }
+        };
+      } catch { return structuredClone(defaultData); }
+    }
+    function saveData() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch {} renderAccountUI(); }
+    function clampSanity(v) { return Math.max(0, Math.min(100, v)); }
+    function setLayerImg(img, src) {
+      img.onerror = () => { img.onerror = null; img.src = TRANSPARENT_PNG; };
+      img.src = src || TRANSPARENT_PNG;
+    }
+    function applyLayers() {
+      setLayerImg(el.layers.base, "assets/base.png");
+      setLayerImg(el.layers.face, data.equipped.face);
+      setLayerImg(el.layers.hair, data.equipped.hair);
+      setLayerImg(el.layers.outfit, data.equipped.outfit);
+      setLayerImg(el.layers.jewelry, data.equipped.jewelry);
+      setLayerImg(el.layers.accessory, data.equipped.accessory);
+      if (data.story.bg) el.bg.style.backgroundImage = `url("${data.story.bg}")`;
+    }
+    function playMusic(src) {
+      if (!data.settings.sound || !src) return;
+      if (!bgmAudio) { bgmAudio = new Audio(); bgmAudio.loop = true; bgmAudio.volume = 0.35; }
+      if (bgmAudio.getAttribute("data-src") !== src) {
+        bgmAudio.setAttribute("data-src", src); bgmAudio.src = src; bgmAudio.play().catch(() => {});
+      }
+    }
+    function tickTea() {
+      const now = Date.now();
+      if (data.tea < TEA_MAX) {
+        const elapsed = now - (data.lastTeaTick || now);
+        const gained = Math.floor(elapsed / TEA_INTERVAL_MS);
+        if (gained > 0) {
+          data.tea = Math.min(TEA_MAX, data.tea + gained);
+          data.lastTeaTick = now - (elapsed % TEA_INTERVAL_MS);
+          saveData();
+        }
+        const left = Math.max(0, TEA_INTERVAL_MS - (now - data.lastTeaTick));
+        el.teaTimer.textContent = ` ${String(Math.floor(left / 60000)).padStart(2, "0")}:${String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}`;
+      } else { data.lastTeaTick = now; el.teaTimer.textContent = ""; }
+      el.teaVal.textContent = data.tea; el.gemsVal.textContent = data.gems;
+    }
+    function showScreen(name) {
+      el.menuScreen.classList.toggle("active", name === "menu");
+      el.gameScreen.classList.toggle("active", name === "game");
+    }
+    function openModal(id) {
+      if (id === "wardrobe") renderWardrobe();
+      if (id === "shop") renderShop();
+      if (id === "account") renderAccountUI();
+      document.getElementById(`modal-${id}`)?.classList.remove("hidden");
+    }
+    function closeModals() { document.querySelectorAll(".modal").forEach((m) => m.classList.add("hidden")); }
+    document.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => openModal(b.dataset.open)));
+    document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeModals));
+
+    function renderWardrobe() {
+      el.wardrobeTabs.innerHTML = "";
+      Object.keys(SLOT_LABELS).forEach((slot) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab-btn" + (slot === activeWardrobeSlot ? " active" : "");
+        btn.textContent = SLOT_LABELS[slot];
+        btn.onclick = () => { activeWardrobeSlot = slot; renderWardrobe(); };
+        el.wardrobeTabs.appendChild(btn);
+      });
+      el.wardrobeItems.innerHTML = "";
+      (WARDROBE_CATALOG[activeWardrobeSlot] || []).forEach((item) => {
+        const owned = (data.owned[activeWardrobeSlot] || []).includes(item.id);
+        const equipped = data.equipped[activeWardrobeSlot] === item.src;
+        const card = document.createElement("div");
+        card.className = "wardrobe-card" + (equipped ? " equipped" : "");
+        card.innerHTML = `<strong>${item.label}</strong><span class="muted">${owned ? "В шкафу" : `${item.price} ✦`}</span>`;
+        const action = document.createElement("button");
+        action.type = "button";
+        if (equipped) action.textContent = "Надето";
+        else if (owned) {
+          action.textContent = "Надеть";
+          action.onclick = () => { data.equipped[activeWardrobeSlot] = item.src; applyLayers(); saveData(); renderWardrobe(); };
+        } else {
+          action.textContent = `Купить (${item.price} ✦)`;
+          action.onclick = () => {
+            if (data.gems < item.price) return alert("Не хватает кристаллов.");
+            data.gems -= item.price; data.owned[activeWardrobeSlot].push(item.id);
+            data.equipped[activeWardrobeSlot] = item.src;
+            applyLayers(); saveData(); tickTea(); renderWardrobe();
+          };
+        }
+        card.appendChild(action); el.wardrobeItems.appendChild(card);
+      });
+    }
+
+    function renderShop() {
+      el.shopList.innerHTML = "";
+      const teaRow = document.createElement("div");
+      teaRow.className = "shop-item";
+      teaRow.innerHTML = `<div><strong>Набор чая (+3 🍵)</strong><p>Хватит на пару новых глав.</p></div>`;
+      const teaBtn = document.createElement("button");
+      teaBtn.textContent = "За 15 ✦";
+      teaBtn.onclick = () => {
+        if (data.gems < 15) return alert("Не хватает кристаллов.");
+        data.gems -= 15; data.tea += 3; saveData(); tickTea();
+      };
+      teaRow.appendChild(teaBtn); el.shopList.appendChild(teaRow);
+
+      Object.entries(WARDROBE_CATALOG).forEach(([slot, items]) => {
+        items.filter((i) => i.price > 0).forEach((item) => {
+          const owned = (data.owned[slot] || []).includes(item.id);
+          const row = document.createElement("div");
+          row.className = "shop-item";
+          row.innerHTML = `<div><strong>${SLOT_LABELS[slot]}: ${item.label}</strong><p>${owned ? "Куплено" : "В гардероб"}</p></div>`;
+          const btn = document.createElement("button");
+          btn.textContent = owned ? "Куплено" : `За ${item.price} ✦`;
+          btn.disabled = owned;
+          btn.onclick = () => {
+            if (data.gems < item.price) return alert("Не хватает кристаллов.");
+            data.gems -= item.price; data.owned[slot].push(item.id);
+            saveData(); tickTea(); renderShop();
+          };
+          row.appendChild(btn); el.shopList.appendChild(row);
+        });
+      });
+    }
+
+    function renderAccountUI() {
+      el.authStatus.textContent = data.account?.provider
+        ? `Аккаунт: ${data.account.provider} (${data.account.userLabel}). Синхр.: ${data.account.updatedAt || "—"}.`
+        : "Локальный профиль. Для входа Google/Apple подключите Supabase или Firebase.";
+    }
+    document.getElementById("btn-login-google").onclick = () => { data.account = { provider: "Google", userLabel: "local_demo", updatedAt: new Date().toLocaleTimeString() }; saveData(); };
+    document.getElementById("btn-login-apple").onclick = () => { data.account = { provider: "Apple", userLabel: "local_demo", updatedAt: new Date().toLocaleTimeString() }; saveData(); };
+    document.getElementById("btn-sync-cloud").onclick = () => {
+      if (!data.account?.provider) return alert("Сначала выберите Google или Apple.");
+      data.account.updatedAt = new Date().toLocaleTimeString(); saveData(); alert("Локальный слепок сохранён.");
+    };
+    document.getElementById("btn-logout").onclick = () => { data.account = { provider: null, userLabel: null, updatedAt: null }; saveData(); };
+
+    async function loadCatalog() {
+      try {
+        const res = await fetch("chapters.json", { cache: "no-store" });
+        if (res.ok) catalog = await res.json();
+      } catch {}
+      renderCatalog();
+    }
+    function renderCatalog() {
+      el.storiesList.innerHTML = "";
+      (catalog.stories || []).forEach((story) => {
+        const card = document.createElement("div");
+        card.className = "story-card";
+        card.innerHTML = `<div class="story-tag">${story.tag || ""}</div><h3>${story.title}</h3><p>${story.description || ""}</p>`;
+        if (!story.chapters?.length) {
+          card.insertAdjacentHTML("beforeend", `<div class="muted">Главы готовятся</div>`);
+        } else {
+          story.chapters.forEach((ch) => {
+            const b = document.createElement("button");
+            b.type = "button"; b.className = "chapter-btn";
+            b.textContent = `${ch.title} — ${ch.teaCost || 0} 🍵`;
+            b.onclick = () => startChapter(story.id, ch.file, ch.teaCost || 0);
+            card.appendChild(b);
+          });
+        }
+        el.storiesList.appendChild(card);
+      });
+    }
+
+    async function startChapter(storyId, file, teaCost = 0, resumeScene = null) {
+      if (!resumeScene && teaCost > 0) {
+        if (data.tea < teaCost) { openModal("ads"); el.adStatus.textContent = "Не хватает чая — посмотри ролик."; return; }
+        data.tea -= teaCost; saveData(); tickTea();
+      }
+      currentChapter = FALLBACK_CHAPTERS[file] || FALLBACK_CHAPTERS["peter_ch1.json"];
+      try {
+        const res = await fetch(file, { cache: "no-store" });
+        if (res.ok) currentChapter = await res.json();
+      } catch {}
+      data.story.storyId = storyId; data.story.chapterFile = file; saveData();
+      showScreen("game");
+      const target = resumeScene && currentChapter.scenes?.[resumeScene] ? resumeScene : (currentChapter.start || "start");
+      renderScene(target);
+    }
+
+    function typeText(content) {
+      clearInterval(typewriterTimer);
+      fullSceneText = content || "";
+      if (data.settings.fastText) { el.text.textContent = fullSceneText; return; }
+      el.text.textContent = ""; let i = 0;
+      typewriterTimer = setInterval(() => {
+        el.text.textContent += fullSceneText[i] || "";
+        i += 1; if (i >= fullSceneText.length) clearInterval(typewriterTimer);
+      }, 22);
+    }
+
+    function renderScene(sceneId) {
+      const scene = currentChapter?.scenes?.[sceneId];
+      if (!scene) return;
+      data.story.sceneId = sceneId; data.story.sanity = clampSanity(data.story.sanity);
+      if (scene.bg) data.story.bg = scene.bg;
+      ["outfit", "hair", "face", "jewelry", "accessory"].forEach((s) => { if (scene[s] !== undefined) data.equipped[s] = scene[s]; });
+      if (scene.glitch) { el.bg.classList.add("glitch"); setTimeout(() => el.bg.classList.remove("glitch"), 700); }
+      if (scene.music) playMusic(scene.music);
+      applyLayers();
+      el.speaker.textContent = scene.speaker || ""; typeText(scene.text || "");
+      el.sanityVal.textContent = data.story.sanity; el.moralVal.textContent = data.story.moral;
+      el.choices.innerHTML = "";
+
+      if (scene.choices?.length) {
+        el.nextHint.style.visibility = "hidden";
+        scene.choices.forEach((choice) => {
+          const btn = document.createElement("button");
+          btn.type = "button"; btn.className = "choice-btn";
+          const hint = data.settings.hints && choice.effect
+            ? ` (${choice.effect.sanity ? `${choice.effect.sanity > 0 ? "+" : ""}${choice.effect.sanity} рассудок` : ""}${choice.effect.moral ? `, ${choice.effect.moral > 0 ? "+" : ""}${choice.effect.moral} мораль` : ""})`
+            : "";
+          btn.textContent = choice.label + hint;
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            if (choice.effect) {
+              data.story.sanity = clampSanity(data.story.sanity + (choice.effect.sanity || 0));
+              data.story.moral += choice.effect.moral || 0;
+            }
+            ["outfit", "hair", "face", "jewelry", "accessory"].forEach((s) => { if (choice[s] !== undefined) data.equipped[s] = choice[s]; });
+            saveData(); renderScene(choice.next);
+          };
+          el.choices.appendChild(btn);
+        });
+      } else { el.nextHint.style.visibility = "visible"; }
+      saveData();
+    }
+
+    el.dialogBox.onclick = () => {
+      if (el.text.textContent.length < fullSceneText.length) { clearInterval(typewriterTimer); el.text.textContent = fullSceneText; return; }
+      const scene = currentChapter?.scenes?.[data.story.sceneId];
+      if (scene && (!scene.choices || !scene.choices.length) && scene.next) renderScene(scene.next);
+    };
+
+    document.getElementById("btn-continue").onclick = () => startChapter(data.story.storyId, data.story.chapterFile, 0, data.story.sceneId);
+    document.getElementById("btn-back-menu").onclick = () => showScreen("menu");
+    document.getElementById("btn-reset-save").onclick = () => { data.story.sceneId = currentChapter?.start || "start"; data.story.sanity = 100; data.story.moral = 0; saveData(); renderScene(data.story.sceneId); };
+
+    document.getElementById("btn-watch-ad").onclick = () => {
+      if (adRunning) return; adRunning = true; let left = 5;
+      el.adStatus.textContent = `Идёт ролик... ${left} сек`;
+      const t = setInterval(() => {
+        left -= 1;
+        if (left > 0) el.adStatus.textContent = `Идёт ролик... ${left} сек`;
+        else { clearInterval(t); adRunning = false; data.tea += 1; data.gems += 3; saveData(); tickTea(); el.adStatus.textContent = "Награда: +1 🍵 и +3 ✦"; }
+      }, 1000);
+    };
+
+    document.getElementById("btn-spin-wheel").onclick = () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const isFree = data.lastWheelDay !== today;
+      if (!isFree) { if (data.gems < 5) return alert("Нужно 5 ✦."); data.gems -= 5; }
+      else data.lastWheelDay = today;
+      const prizes = [{ label: "+1 🍵", tea: 1, gems: 0 }, { label: "+5 ✦", tea: 0, gems: 5 }, { label: "+15 ✦", tea: 0, gems: 15 }, { label: "+2 🍵", tea: 2, gems: 0 }];
+      const pick = prizes[Math.floor(Math.random() * prizes.length)];
+      data.tea += pick.tea; data.gems += pick.gems; saveData(); tickTea();
+      el.wheelResult.textContent = `Выпало: ${pick.label}!`;
+    };
+
+    el.optSound.checked = !!data.settings.sound;
+    el.optFastText.checked = !!data.settings.fastText;
+    el.optHints.checked = !!data.settings.hints;
+    function syncSound() {
+      el.btnMute.textContent = data.settings.sound ? "🔊" : "🔇";
+      if (bgmAudio) data.settings.sound ? bgmAudio.play().catch(() => {}) : bgmAudio.pause();
+    }
+    el.optSound.onchange = () => { data.settings.sound = el.optSound.checked; saveData(); syncSound(); };
+    el.btnMute.onclick = () => { data.settings.sound = !data.settings.sound; el.optSound.checked = data.settings.sound; saveData(); syncSound(); };
+    el.optFastText.onchange = () => { data.settings.fastText = el.optFastText.checked; saveData(); };
+    el.optHints.onchange = () => { data.settings.hints = el.optHints.checked; saveData(); };
+    document.getElementById("btn-wipe-all").onclick = () => {
+      localStorage.removeItem(SAVE_KEY); data = structuredClone(defaultData);
+      saveData(); tickTea(); applyLayers(); closeModals(); showScreen("menu");
+    };
+
+    syncSound(); setInterval(tickTea, 1000); tickTea(); applyLayers(); renderAccountUI(); loadCatalog();
+  </script>
+</body>
+</html>
