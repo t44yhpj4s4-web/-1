@@ -1,0 +1,106 @@
+.hud-group {
+  display: flex;
+  gap: 6px;
+}
+
+#bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at top, #2a2630 0%, #0d0d10 75%);
+  background-size: cover;
+  background-position: center;
+  transition: opacity 0.35s ease, filter 0.35s ease;
+}
+
+#bg.glitch {
+  filter: contrast(1.4) hue-rotate(-25deg);
+  animation: bgGlitch 0.28s steps(2, end) 2;
+}
+
+@keyframes bgGlitch {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(-4px, 2px); }
+  100% { transform: translate(4px, -2px); }
+}
+
+#character img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  transition: opacity 0.22s ease;
+}
+
+.anim-idle {
+  animation: charBreath 3.6s ease-in-out infinite;
+}
+
+@keyframes charBreath {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-6px); }
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.tab-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  background: #b93848;
+  border-color: #b93848;
+}
+
+.wardrobe-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  max-height: 55dvh;
+  overflow-y: auto;
+}
+
+.wardrobe-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wardrobe-card.equipped {
+  border-color: #d7b6a5;
+}
+
+.wardrobe-card button {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  border-radius: 8px;
+  padding: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.auth-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
